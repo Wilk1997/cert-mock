@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCAR-F mock exam</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, exam-room, precise — a testing console, not a game
+   IDEA: a precision instrument: one long scale (progress) with an orange pointer, a readout (timer)
+   PICTURE: the live exam itself; the results screen draws the 100–1000 score scale with the 720 mark
+   COLOUR and TYPE: aluminium #e9eaec, black, orange #ff4f00 pointer; night #141517; Geist 500/400
+   LAYOUT: top readout strip; question column + compact navigator; stacks under 820px */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f7f7f8,#1d1f22);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5d6168,#9aa0a7);--line:light-dark(#cfd2d6,#2e3136);--acc:#ff4f00;--ok:light-dark(#1d7a46,#4cc38a);--bad:light-dark(#c4281c,#ff6b5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:600;margin:0 0 12px;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;font-weight:600;margin:0 0 10px}
+p{margin:0 0 12px}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+button{font:inherit;cursor:pointer;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+button:focus-visible,input:focus-visible+span,label:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:500}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+.hide{display:none!important}
+/* start */
+.spec{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:22px 0}
+.spec div{background:var(--panel);padding:14px 16px}.spec b{display:block;font-size:26px;font-weight:600;line-height:1.1}.spec span{font-size:13px;color:var(--mute)}
+.scale{position:relative;height:56px;margin:18px 0 8px}
+.scale .rail{position:absolute;left:0;right:0;top:26px;height:2px;background:var(--ink)}
+.scale .tick{position:absolute;top:18px;width:1px;height:18px;background:var(--ink)}
+.scale .tl{position:absolute;top:38px;font-size:13px;transform:translateX(-50%);color:var(--mute);white-space:nowrap}
+.scale .pass{position:absolute;top:6px;bottom:14px;width:2px;background:var(--acc)}
+.scale .pl{position:absolute;top:-14px;transform:translateX(-50%);font-size:13px;color:var(--acc);font-weight:600;white-space:nowrap}
+.scale .ptr{position:absolute;top:12px;width:16px;height:16px;border-radius:50%;background:var(--acc);border:3px solid var(--bg);transform:translateX(-50%);box-shadow:0 0 0 1px var(--acc);transition:left .8s ease}
+.doms{display:grid;gap:8px;margin:10px 0 0}
+.dom{display:grid;grid-template-columns:minmax(0,1fr) 120px 48px;gap:12px;align-items:center;font-size:15px}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink)}
+.dom .n{text-align:right;font-variant-numeric:tabular-nums}
+/* exam */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .in{max-width:1240px;margin:0 auto;padding:10px max(4vw,16px);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.clock{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.clock.low{color:var(--acc)}
+.prog{flex:1 1 200px;position:relative;height:8px;background:var(--line);border-radius:4px}
+.prog i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:4px}
+.prog b{position:absolute;top:-4px;width:4px;height:16px;background:var(--acc);border-radius:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:28px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,2.5vw,28px)}
+details.sc{border-left:3px solid var(--acc);padding:4px 0 4px 14px;margin-bottom:18px}
+details.sc summary{cursor:pointer;font-weight:500;min-height:32px}
+.qmeta{font-size:13px;color:var(--mute);margin-bottom:6px}
+.qtext{font-size:18px;line-height:1.5;margin:0 0 18px}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;cursor:pointer;background:var(--bg)}
+.opt input{margin-top:4px;width:18px;height:18px;accent-color:var(--acc);flex:none}
+.opt.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.opt .k{font-weight:600;flex:none;width:18px}
+.nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.nav .sp{flex:1}
+.flag.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.map{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.map button{min-height:36px;padding:0;font-size:13px;border-radius:6px;font-variant-numeric:tabular-nums;position:relative}
+.map button.ans{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.map button.cur{outline:2px solid var(--acc);outline-offset:1px}
+.map button.fl::after{content:"";position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:12px 0}
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:16px;z-index:20}
+.modal .card{max-width:460px;width:100%}
+/* results */
+.verdict{font-size:clamp(40px,7vw,64px);font-weight:600;line-height:1}
+.verdict.p{color:var(--ok)}.verdict.f{color:var(--bad)}
+.rev{margin-top:12px}
+.ri{border-top:1px solid var(--line);padding:18px 0}
+.ri .tag{font-size:13px;font-weight:600}
+.ri .tag.ok{color:var(--ok)}.ri .tag.no{color:var(--bad)}
+.ri ol{margin:8px 0;padding-left:22px}
+.ri li{margin:4px 0}
+.ri li.c{color:var(--ok);font-weight:500}
+.ri li.w{color:var(--bad);text-decoration:line-through}
+.ri .ex{background:var(--bg);border-radius:8px;padding:12px 14px;font-size:15px}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.filters button.on{background:var(--ink);color:var(--bg)}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.map{grid-template-columns:repeat(10,minmax(0,1fr))}.clock{font-size:22px}.dom{grid-template-columns:minmax(0,1fr) 70px 44px}}
+.warn{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:30;background:var(--acc);color:#fff;padding:14px 20px;border-radius:10px;max-width:min(560px,92vw);font-weight:500;box-shadow:0 8px 24px rgb(0 0 0/.25)}
+.proc{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}.proc i{width:9px;height:9px;border-radius:50%;background:var(--ok);display:inline-block}
+.proc.bad i{background:var(--acc)}
+#exam{user-select:none;-webkit-user-select:none}
+.log{margin:14px 0 0;padding-left:20px;font-size:15px}
+.verdict.x{color:var(--acc)}
+@media(prefers-reduced-motion:reduce){.scale .ptr{transition:none}}
+</style>
+</head>
+<body>
+
+<section id="start" class="band">
+  <p class="mute small">Examen blanc · non officiel · rédigé d'après le guide officiel CCAR-F v1.1</p>
+  <h1>Claude Certified Architect – Foundations : examen blanc</h1>
+  <p>60 questions originales réparties sur 4 mises en situation, avec les mêmes poids par domaine que le vrai examen. Les questions sont en anglais comme à l'examen ; la correction est en français à la fin.</p>
+  <div class="spec">
+    <div><b>60</b><span>questions</span></div>
+    <div><b>120 min</b><span>chronométrées</span></div>
+    <div><b>720</b><span>score pour réussir</span></div>
+    <div><b>4</b><span>mises en situation</span></div>
+  </div>
+  <div class="card">
+    <h2>Domaines couverts</h2>
+    <div class="doms" id="domSpec"></div>
+    <h2 style="margin-top:22px">Surveillance automatique</h2>
+    <label class="opt" style="margin:8px 0 10px;background:var(--panel)"><input type="checkbox" id="procOn"><span><b>Activer la surveillance</b> <span class="mute small">(désactivée par défaut)</span></span></label>
+    <p class="small" style="margin:0">Si tu l'actives, comme le jour J : l'examen passe en plein écran. Sortir du plein écran, changer d'onglet ou de fenêtre, ou essayer de copier compte comme un incident. Au 3ᵉ incident, l'examen est annulé, comme le ferait un surveillant. Il n'y a pas de webcam : la page n'a pas accès à la caméra.</p>
+    <p class="mute small" style="margin-top:14px">Les questions « Choose TWO » ne rapportent un point que si les deux bonnes réponses sont cochées. Le score sur 1000 est une estimation : le vrai examen utilise une échelle calibrée.</p>
+  </div>
+  <div class="nav">
+    <button class="go" id="bStart">Commencer l'examen</button>
+    <button class="bGen">Générer 60 nouvelles questions</button>
+    <button class="bGen pri" data-hard="1">Générer un examen difficile (niveau officiel)</button>
+    <button id="bResume" class="hide">Reprendre l'examen en cours</button>
+    <button id="bLast" class="hide go">Voir mon dernier résultat</button>
+  </div>
+  <p class="genMsg mute small" aria-live="polite" style="margin-top:12px"></p>
+  <div class="card" style="margin-top:22px">
+    <h2>Entraînement ciblé</h2>
+    <p class="small mute" style="margin:0 0 10px">16 questions difficiles sur un seul domaine ou une seule mise en situation, chronométrées (2 min par question).</p>
+    <select id="focusSel" style="font:inherit;font-size:16px;min-height:44px;width:100%;max-width:520px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px">
+      <optgroup label="Domaine">
+        <option value="d4">Prompt Engineering &amp; Structured Output</option>
+        <option value="d5">Context Management &amp; Reliability</option>
+        <option value="d3">Claude Code Configuration &amp; Workflows</option>
+        <option value="d2">Tool Design &amp; MCP Integration</option>
+        <option value="d1">Agentic Architecture &amp; Orchestration</option>
+      </optgroup>
+      <optgroup label="Mise en situation">
+        <option value="ssup">Customer Support Resolution Agent</option>
+        <option value="scode">Code Generation with Claude Code</option>
+        <option value="sres">Multi-Agent Research System</option>
+        <option value="sdev">Developer Productivity</option>
+        <option value="sci">Claude Code in CI/CD</option>
+        <option value="sext">Structured Data Extraction</option>
+      </optgroup>
+    </select>
+    <div class="nav"><button class="bGen go" data-focus="1">Générer 16 questions ciblées</button></div>
+  </div>
+</section>
+
+<section id="exam" class="hide">
+  <div class="warn hide" id="warn" role="alert"></div>
+  <div class="top"><div class="in">
+    <span class="proc" id="proc" title="Surveillance automatique"><i></i><span id="procTxt">Surveillé · 0 / 3</span></span>
+    <div class="clock" id="clock">120:00</div>
+    <div class="prog" aria-hidden="true"><i id="progFill"></i><b id="progPtr"></b></div>
+    <div class="small mute" id="progTxt"></div>
+    <button class="pri" id="bSubmit">Terminer</button>
+  </div></div>
+  <div class="band grid">
+    <div class="card">
+      <details class="sc" id="scBox" open><summary id="scTitle"></summary><p id="scText" style="margin:8px 0 0"></p></details>
+      <div class="qmeta" id="qMeta"></div>
+      <p class="qtext" id="qText"></p>
+      <div id="opts" role="group"></div>
+      <div class="nav">
+        <button id="bPrev">← Previous</button>
+        <button class="flag" id="bFlag">Marquer</button>
+        <span class="sp"></span>
+        <button class="pri" id="bNext">Next →</button>
+      </div>
+    </div>
+    <aside>
+      <h2 style="font-size:17px">Navigation</h2>
+      <div class="legend"><span>■ répondue</span><span style="color:var(--acc)">● marquée</span></div>
+      <div class="map" id="map"></div>
+    </aside>
+  </div>
+</section>
+
+<section id="result" class="band hide">
+  <p class="mute small">Résultat de l'examen blanc</p>
+  <div class="verdict" id="verdict"></div>
+  <p style="font-size:20px;margin-top:10px" id="scoreLine"></p>
+  <div class="card hide" id="incBox" style="margin-top:18px"><h2>Rapport de surveillance</h2><p class="mute small" style="margin:0" id="incSum"></p><ol class="log" id="incLog"></ol></div>
+  <div class="scale" id="scale"></div>
+  <div class="card" style="margin-top:28px">
+    <h2>Pourcentage correct par domaine</h2>
+    <div class="doms" id="domRes"></div>
+  </div>
+  <div style="margin-top:28px">
+    <h2>Correction</h2>
+    <div class="nav" style="margin:0 0 14px"><button class="go" id="bCopy">Copier mes erreurs pour Claude</button></div>
+    <p class="mute small" id="copyMsg" style="margin:-6px 0 12px"></p>
+    <textarea id="copyBox" class="hide" readonly style="width:100%;height:180px;font:13px/1.4 monospace;margin-bottom:14px;border-radius:8px;padding:10px;background:var(--panel);color:var(--ink);border:1px solid var(--line)"></textarea>
+    <div class="filters"><button class="on" data-f="all">Toutes</button><button data-f="wrong">Mes erreurs</button><button data-f="flag">Marquées</button></div>
+    <div class="rev" id="rev"></div>
+  </div>
+  <div class="nav"><button class="go bGen" data-hard="1">Examen difficile (niveau officiel)</button><button class="bGen">Générer 60 nouvelles questions</button><button id="bRestart">Retour à l'accueil</button></div>
+  <p class="genMsg mute small" aria-live="polite" style="margin-top:12px"></p>
+</section>
+
+<div class="modal hide" id="modal"><div class="card">
+  <h2>Terminer l'examen ?</h2>
+  <p id="modalTxt"></p>
+  <div class="nav"><button id="mNo">Revenir</button><span class="sp"></span><button class="go" id="mYes">Terminer et voir le score</button></div>
+</div></div>
+
+<script>
+{
+const DOM={1:"Agentic Architecture & Orchestration",2:"Tool Design & MCP Integration",3:"Claude Code Configuration & Workflows",4:"Prompt Engineering & Structured Output",5:"Context Management & Reliability"};
+const W={1:27,2:18,3:20,4:20,5:15};
+const SC={
+sup:["Customer Support Resolution Agent","You are building a customer support agent with the Claude Agent SDK. It resolves returns, billing disputes and account issues through MCP tools: get_customer, lookup_order, process_refund, update_account and escalate_to_human. The business target is 80%+ first-contact resolution while keeping financial actions safe."],
+code:["Code Generation with Claude Code","Your engineering team uses Claude Code every day on a large TypeScript monorepo. Claude Code also runs in GitHub Actions to review pull requests and generate tests automatically."],
+res:["Multi-Agent Research System","You are building a research system for analysts. A coordinator agent delegates to a web-search subagent, a document-analysis subagent, a synthesis subagent and a report-writing subagent, and produces cited research reports."],
+ext:["Structured Data Extraction","You are building a pipeline with the Claude API that extracts invoice number, vendor, dates, line items and totals from thousands of unstructured supplier invoices and contracts per day. The output feeds an accounting system."],
+dev:["Developer Productivity","Your platform team gives developers Claude Code with built-in tools (Read, Write, Edit, Grep, Glob, Bash) and several MCP servers (issue tracker, internal docs, database) to explore and change a large legacy codebase faster."],
+ci:["Claude Code in CI/CD","Claude Code runs non-interactively in your CI pipeline to review every pull request, generate missing tests and produce a nightly technical-debt report for 40 repositories."]};
+const ALLOC={sup:{1:6,2:5,5:4},code:{3:10,5:3,4:2},res:{1:8,2:3,5:4},dev:{2:5,3:6,1:4},ci:{3:7,4:8},ext:{4:9,5:4,1:2}};
+const BANK=[
+// ---------- Scenario 1 ----------
+{s:"sup",d:1,q:"The agent loop sometimes ends before the refund is processed. The current code stops the loop when the assistant's text contains the word \"resolved\". What is the correct way to decide when the loop should continue?",o:["Use a stricter regular expression to detect completion phrases in the text","Continue while stop_reason is \"tool_use\" and stop when it is \"end_turn\"","Stop after a fixed number of 5 iterations, which covers most tickets","Ask the model to append {\"done\": true} to its final message and parse it"],a:[1],e:"La boucle se pilote avec stop_reason : on continue tant que le modèle demande un outil (\"tool_use\") et on s'arrête à \"end_turn\". Analyser le texte est un anti-pattern ; une limite d'itérations n'est qu'un filet de sécurité."},
+{s:"sup",d:1,q:"After your code executes lookup_order, how should the result be returned to Claude?",o:["Replace the assistant's tool_use message with the order data","Append a user message containing a tool_result block with the matching tool_use_id","Add the order data to the system prompt for the next request","Start a new conversation that contains only the order data"],a:[1],e:"Le résultat d'un outil revient dans un message user, sous forme de bloc tool_result qui référence le tool_use_id. On garde le message assistant d'origine dans l'historique."},
+{s:"sup",d:1,q:"Logs show that in about 8% of conversations the agent calls process_refund before get_customer has verified the customer's identity. Refunds are financial actions. What is the most reliable fix?",o:["Rewrite the system prompt so the verification rule appears in capital letters","Add a programmatic prerequisite (for example a PreToolUse hook) that blocks process_refund until a verified customer ID exists","Add five few-shot examples showing verification before refunds","Lower the temperature so the model follows instructions more consistently"],a:[1],e:"Quand une règle doit être GARANTIE (argent, sécurité), on la code. Les prompts et les exemples sont probabilistes : ils réduisent l'erreur mais ne l'éliminent pas."},
+{s:"sup",d:1,q:"When the agent escalates to a human, agents complain they must reread the whole conversation. What should escalate_to_human pass along?",o:["The full raw transcript, so nothing is lost","Only the customer ID; the human agent can look up the rest","A structured handoff: customer ID, issue summary, actions already taken, key facts and the reason for escalation","Nothing; the human should start fresh to avoid bias"],a:[2],e:"L'escalade se fait avec un passage de relais structuré : l'humain reçoit l'essentiel (qui, quoi, ce qui a été tenté, pourquoi on escalade) sans avoir à tout relire."},
+{s:"sup",d:1,q:"lookup_order returns dates in three different formats (Unix timestamps, ISO 8601 and \"MM/DD/YY\") depending on the backend, and the agent miscalculates return windows. What is the best fix within the Agent SDK?",o:["Add a PostToolUse hook that normalizes all dates to ISO 8601 before Claude sees the result","Tell the model in the system prompt to be careful with date formats","Ask the model to convert dates itself before each calculation","Remove dates from the tool output"],a:[0],e:"Un hook PostToolUse sert justement à normaliser les données d'un outil avant que le modèle les lise. C'est déterministe, au lieu de compter sur le modèle."},
+{s:"sup",d:2,q:"The agent often calls get_customer when the user provides an order number, and lookup_order when the user provides an email. Both tool descriptions are one line long. What should you do first?",o:["Merge both tools into a single tool","Expand each description: what it does, accepted input formats with examples, when to use it and when not to","Add a routing classifier in front of the agent","Switch tool_choice to \"any\""],a:[1],e:"Claude choisit ses outils d'après leurs descriptions. Des descriptions détaillées et différenciées (formats d'entrée, exemples, limites) sont la première correction."},
+{s:"sup",d:2,q:"During a database outage, lookup_order returned an empty list, and the agent told customers \"you have no orders\". How should the tool behave?",o:["Return an empty list in both cases; the model can infer the difference","Return isError: true with a transient category and retryable: true during the outage, and an empty list only when the customer truly has no orders","Throw an exception so the agent loop crashes and an engineer is alerted","Return a fake placeholder order so the agent can continue"],a:[1],e:"Il faut distinguer une erreur d'accès (transitoire, on peut réessayer) d'un résultat vide valide. Sinon, le modèle prend une panne pour une réponse."},
+{s:"sup",d:2,q:"process_refund is rejected because the order is outside the 30-day return window. Which tool response is best?",o:["isError: true, category \"business\", retryable: false, with a customer-friendly explanation of the policy","isError: true, category \"transient\", retryable: true","A success response with a note saying the refund failed","An empty response so the model tries a different approach"],a:[0],e:"C'est une erreur de règle métier : réessayer ne changera rien (retryable: false), et le message doit permettre à l'agent d'expliquer clairement la politique au client."},
+{s:"sup",d:2,q:"The support agent now has 18 tools, including inventory, marketing and analytics tools. Tool selection accuracy has dropped. What is the best fix?",o:["Keep all 18 tools and add longer descriptions","Give the support agent only the 4–5 tools its role needs, and move the others to specialized agents","Use tool_choice \"any\" so the model always picks a tool","Sort the tools alphabetically"],a:[1],e:"Trop d'outils dégrade la sélection. On limite chaque agent aux outils de son rôle (environ 4–5) : c'est aussi le principe du moindre privilège."},
+{s:"sup",d:2,q:"Every conversation must start with a get_customer call before anything else. After that, the model should choose freely. How do you configure tool_choice?",o:["\"auto\" on every request","\"any\" on every request","Force {\"type\": \"tool\", \"name\": \"get_customer\"} on the first request, then \"auto\"","\"none\" on the first request, then \"auto\""],a:[2],e:"Pour imposer UN outil précis, on force ce tool par son nom. \"any\" oblige à appeler un outil, mais pas forcément celui-là. Ensuite on repasse en \"auto\"."},
+{s:"sup",d:2,q:"The whole team must use the same CRM MCP server in Claude Code, and each developer has their own API key. Where and how do you configure it?",o:["In ~/.claude.json on each machine, with the key written in clear text","In .mcp.json at the project root, committed to the repo, with the key referenced as ${CRM_API_KEY}","In .mcp.json with the shared production key written directly in the file","In CLAUDE.md, with instructions explaining how to call the CRM"],a:[1],e:".mcp.json (portée projet) est partagé avec l'équipe via le repo ; l'expansion des variables d'environnement évite de committer les secrets. ~/.claude.json est la portée utilisateur, non partagée."},
+{s:"sup",d:5,q:"In long conversations, the history is summarized to save context. A customer said the charge was $249.99 on March 3, but after summarization the agent refunded \"about $250\". What is the best fix?",o:["Stop summarizing and keep the full history","Extract key facts (amounts, dates, IDs) into a persistent case-facts block kept verbatim outside the summarized history","Ask the summarizer to be more precise","Increase max_tokens"],a:[1],e:"Le résumé perd les chiffres et les dates. On les extrait dans un bloc de faits du dossier (case facts), conservé tel quel à chaque tour."},
+{s:"sup",d:5,q:"Which TWO situations are valid triggers for escalating to a human? (Choose TWO.)",o:["The customer explicitly asks to speak to a human","The request is not covered by any existing policy","The customer's messages sound frustrated","The model reports that its confidence is below 70%"],a:[0,1],e:"Déclencheurs valides : demande explicite du client, lacune dans la politique, absence de progrès. Le sentiment et la confiance auto-déclarée du modèle sont des signaux peu fiables."},
+{s:"sup",d:5,q:"get_customer returns three customers named \"Sarah Johnson\". What should the agent do?",o:["Choose the most recently active account","Ask the customer for an additional identifier, such as email or order number","Escalate immediately to a human","Apply the action to all three accounts"],a:[1],e:"Plusieurs correspondances : on demande un identifiant supplémentaire. Deviner risque d'agir sur le mauvais compte."},
+{s:"sup",d:5,q:"After two different attempts to resolve a billing discrepancy, the agent has made no progress. The customer remains calm and polite. What should the agent do?",o:["Keep trying new approaches until the customer gives up","Escalate with a structured handoff, because lack of progress is a valid trigger regardless of sentiment","Close the ticket because the customer is not upset","Offer a refund to end the conversation"],a:[1],e:"L'absence de progrès suffit à escalader, même si le client est calme : le sentiment n'est pas le critère."},
+// ---------- Scenario 2 ----------
+{s:"code",d:3,q:"A senior developer wrote the team's coding conventions in ~/.claude/CLAUDE.md. Claude follows them on her machine but not on her teammates' machines. Why?",o:["CLAUDE.md files are only read in plan mode","~/.claude/CLAUDE.md is user-level memory and is not shared; the conventions belong in the project CLAUDE.md committed to the repo","Teammates need to run /compact first","CLAUDE.md files only work in the root directory of the home folder"],a:[1],e:"Le CLAUDE.md utilisateur reste sur une seule machine. Les conventions d'équipe vont dans le CLAUDE.md du projet, versionné dans le repo."},
+{s:"code",d:3,q:"A developer is unsure which memory files Claude Code has loaded in the current session. Which command shows this?",o:["/memory","/status-files","/config list","/compact"],a:[0],e:"/memory montre les fichiers de mémoire chargés (et permet de les éditer). C'est l'outil de diagnostic quand une instruction semble ignorée."},
+{s:"code",d:3,q:"The project CLAUDE.md has grown to 900 lines covering testing, API style, security and deployment. What is the best way to keep it maintainable?",o:["Delete the older sections","Split the content into topic files and reference them with @imports or move them to .claude/rules/","Move everything to the user-level CLAUDE.md","Convert the whole file into one large skill"],a:[1],e:"@import et .claude/rules/ rendent la mémoire modulaire : des fichiers par thème, plus faciles à maintenir."},
+{s:"code",d:3,q:"GraphQL resolver conventions must apply only to files matching src/**/resolvers/**/*.ts, which are spread across many packages. What is the best approach?",o:["Put a CLAUDE.md in every resolvers directory","A .claude/rules/ file with a paths glob in its frontmatter","Add the conventions to the root CLAUDE.md","Create a slash command that developers must remember to run"],a:[1],e:"Les règles par chemin (.claude/rules/ + glob dans le frontmatter) se chargent seulement pour les fichiers concernés, même dispersés dans le repo."},
+{s:"code",d:3,q:"You want a personal /scratch command that only you use, across all your projects. Where should it live?",o:[".claude/commands/ in each repository","~/.claude/commands/","The project CLAUDE.md","A shared .mcp.json"],a:[1],e:"Commandes perso : ~/.claude/commands/ (portée utilisateur). Commandes d'équipe : .claude/commands/ dans le repo."},
+{s:"code",d:3,q:"A 40-step release checklist is used about twice a month. Where should it live?",o:["In the root CLAUDE.md so it is always available","In a skill, loaded on demand when a release is being prepared","In the system prompt of every session","In a comment at the top of package.json"],a:[1],e:"Un workflow ponctuel va dans une skill, chargée à la demande. CLAUDE.md est chargé à chaque session : y mettre 40 étapes gaspille du contexte."},
+{s:"code",d:3,q:"A dependency-audit skill reads hundreds of files and should not flood the main conversation's context. It should also never edit files. Which TWO SKILL.md frontmatter settings help? (Choose TWO.)",o:["context: fork","allowed-tools limited to read-only tools such as Read, Grep and Glob","model: isolated","memory: disabled"],a:[0,1],e:"context: fork exécute la skill dans un contexte séparé ; allowed-tools limite les outils (lecture seule ici). Les deux autres options n'existent pas."},
+{s:"code",d:3,q:"Which task benefits most from plan mode?",o:["Fixing a typo in an error message","Renaming a local variable in one function","Migrating authentication from sessions to JWT across 30 files, with several possible approaches","Adding a missing semicolon"],a:[2],e:"Plan mode : changements d'architecture, nombreux fichiers, plusieurs approches possibles. Pour une petite modification claire, l'exécution directe suffit."},
+{s:"code",d:3,q:"While exploring an unfamiliar package, Claude Code's context fills up with long file dumps before any code is written. What helps most?",o:["Use the Explore subagent so discovery runs in its own context and returns a summary","Paste the files into the prompt manually","Disable the Read tool","Restart Claude Code every 10 minutes"],a:[0],e:"Le sous-agent Explore contient l'exploration verbeuse dans son propre contexte et ne renvoie qu'un résumé à la session principale."},
+{s:"code",d:3,q:"Claude keeps misunderstanding edge cases of a date-parsing function described in prose. What is the most effective way to refine the result?",o:["Describe the edge cases again with more adjectives","Provide concrete input/output examples or write failing tests first, then iterate","Ask Claude to try harder","Switch to a different programming language"],a:[1],e:"Des exemples concrets entrée → sortie ou des tests qui échouent d'abord (TDD) lèvent l'ambiguïté beaucoup mieux qu'une description."},
+{s:"code",d:3,q:"In GitHub Actions, the review job must produce findings that a script can parse reliably according to a fixed format. Which options should the Claude Code command use?",o:["-p with --output-format json and --json-schema","Interactive mode with /export","--verbose","--output-format text with a regex parser"],a:[0],e:"En CI : -p (non interactif), --output-format json et --json-schema pour une sortie structurée et conforme à un schéma."},
+{s:"code",d:3,q:"Claude Code generates code in CI. Who should review it?",o:["The same session, asked to review its own work","An independent Claude instance without the generator's context","Nobody, if the tests pass","The same session after /compact"],a:[1],e:"Une instance indépendante n'a pas les biais du contexte de génération : elle repère mieux les erreurs. S'auto-relire dans la même session est moins efficace."},
+{s:"code",d:4,q:"The review prompt says \"be conservative and only flag important issues\". Results are inconsistent and include many false positives. What is the best fix?",o:["Add \"be very conservative\"","Replace the vague instruction with explicit categorical criteria and define each severity level with concrete examples","Raise the temperature","Ask for fewer comments per file"],a:[1],e:"« Be conservative » est vague. Des critères catégoriels explicites et des niveaux de gravité illustrés par des exemples rendent la revue cohérente."},
+{s:"code",d:4,q:"Developers have stopped trusting the review bot because of frequent false positives on style nitpicks, while its security findings are accurate. What should you do first?",o:["Turn off the whole bot","Temporarily disable the high-false-positive style category and keep the accurate categories, to rebuild trust","Add more style rules","Require developers to reply to every comment"],a:[1],e:"On désactive temporairement la catégorie qui génère trop de faux positifs, et on garde ce qui marche. La confiance revient, puis on améliore la catégorie."},
+{s:"code",d:4,q:"Which TWO workloads are good fits for the Message Batches API? (Choose TWO.)",o:["A nightly technical-debt report across all repositories","A weekend backfill generating tests for 500 legacy modules","The blocking pre-merge review that developers wait on","An interactive assistant answering questions in the IDE"],a:[0,1],e:"Batches : 50 % moins cher mais jusqu'à 24 h, sans garantie de délai. Parfait pour ce qui peut attendre ; jamais pour une vérification bloquante ou interactive."},
+// ---------- Scenario 3 ----------
+{s:"res",d:1,q:"The coordinator never spawns subagents; it tries to do every search itself. Its configuration shows allowedTools: [\"WebSearch\", \"Read\"]. What is the most likely fix?",o:["Add the Task tool to the coordinator's allowedTools","Give the coordinator a longer system prompt","Remove WebSearch from the subagents","Raise max_tokens"],a:[0],e:"Le coordinateur lance les sous-agents via l'outil Task : s'il n'est pas dans allowedTools, il ne peut pas déléguer."},
+{s:"res",d:1,q:"The synthesis subagent writes reports that are missing findings the web-search subagent discovered. What is the most likely cause?",o:["Subagents share context automatically, so it must be a model error","Subagents have isolated contexts, and the coordinator did not pass the findings explicitly in the synthesis subagent's prompt","The synthesis subagent needs WebSearch access","The report-writing subagent deleted them"],a:[1],e:"Un sous-agent n'hérite pas du contexte des autres. Le coordinateur doit lui transmettre explicitement les résultats complets dont il a besoin."},
+{s:"res",d:1,q:"Four regional market analyses are independent of each other. How should the coordinator run them to minimize latency?",o:["One subagent per turn, waiting for each to finish","Emit four Task calls in a single response so the subagents run in parallel","Ask one subagent to cover all four regions","Run them in a fixed sequence so results build on each other"],a:[1],e:"Tâches indépendantes : plusieurs appels Task dans une même réponse, donc en parallèle. La latence est alors celle de la branche la plus longue."},
+{s:"res",d:1,q:"Final reports contain claims with no sources, even though subagents found them in specific articles. What design change fixes this?",o:["Ask the report writer to add sources from memory","Require subagents to return structured findings that map each claim to its source URL and date, and preserve them through synthesis","Remove the synthesis step","Add a disclaimer saying sources are available on request"],a:[1],e:"L'attribution doit voyager avec les données : chaque affirmation accompagnée de sa source et de sa date, à chaque passage de relais."},
+{s:"res",d:1,q:"For the question \"How is AI changing healthcare?\", every report discusses only diagnostic imaging. Each subagent did its assigned work correctly. What is the root cause?",o:["The web-search subagent's results were poor","The coordinator's task decomposition was too narrow, covering only imaging subtopics","The synthesis subagent dropped other topics","The model lacks medical knowledge"],a:[1],e:"Si chaque sous-agent a fait son travail, le problème vient de la décomposition : le coordinateur n'a couvert qu'une partie du sujet."},
+{s:"res",d:1,q:"The coordinator splits a research task into 25 subagents, each reading a single source. Coordination now costs more than the research itself. What should you do?",o:["Add a second coordinator to manage the first","Group the work into fewer, broader subtasks","Run all 25 subagents sequentially","Give each subagent more tools"],a:[1],e:"Sur-décomposition : la coordination coûte plus que le travail. On regroupe en moins de sous-tâches, plus larges."},
+{s:"res",d:1,q:"Analysts want a weekly competitor report with the same five sections in the same order every time. Which decomposition approach fits best?",o:["Prompt chaining with fixed steps","Fully adaptive decomposition decided by the coordinator at runtime","A single prompt with no steps","A different subagent hierarchy every week"],a:[0],e:"Structure fixe et prévisible : chaîne de prompts. La décomposition adaptative sert aux investigations ouvertes dont on ne connaît pas les étapes à l'avance."},
+{s:"res",d:1,q:"An analyst wants to explore two alternative hypotheses starting from the same research state, without either branch contaminating the other. What should you use?",o:["Continue the same session twice","fork_session to create two independent branches from the current state","/clear and start over","Run both hypotheses in one prompt"],a:[1],e:"fork_session crée des branches indépendantes à partir du même état, idéal pour explorer des pistes divergentes."},
+{s:"res",d:1,q:"An analyst resumes a research session three days later. The market data the tools fetched has since changed significantly. What is the best approach?",o:["Resume the session as is; the old tool results are still in context","Start a fresh session with a summary of the key conclusions, and re-fetch current data","Delete all previous work","Resume and tell the model to ignore dates"],a:[1],e:"Quand les anciens résultats d'outils sont périmés, mieux vaut une nouvelle session avec un résumé que reprendre un contexte rempli de données obsolètes."},
+{s:"res",d:2,q:"The web-search subagent was given all 14 tools, including publish_report. It occasionally publishes unfinished drafts. What is the best fix?",o:["Tell it in the prompt never to publish","Restrict it to the tools its role needs (search and fetch), following least privilege","Add a confirmation message after publishing","Rename publish_report"],a:[1],e:"Moindre privilège : un agent ne reçoit que les outils de son rôle. Un outil absent ne peut pas être mal utilisé ; une consigne dans le prompt, si."},
+{s:"res",d:2,q:"Two tools are named search and web_search. One searches internal documents and the other the public web, and the model mixes them up. What is the best fix?",o:["Remove one of the tools","Rename them clearly (search_internal_docs, search_public_web) and state in each description when to use it and when not to","Add an example to the system prompt only","Let the model try both every time"],a:[1],e:"Outils qui se chevauchent : on les renomme et on différencie leurs descriptions (quand les utiliser, quand ne pas les utiliser)."},
+{s:"res",d:2,q:"The system prompt says \"Always search the web thoroughly for every claim.\" The model now calls web_search even when the answer is in documents the user provided. What should you do?",o:["Remove web_search","Review the system prompt for wording that distorts tool selection, and clarify when to use the provided documents versus web search","Lower the temperature","Add more search tools"],a:[1],e:"Les mots du prompt système influencent le choix des outils. « Always… every claim » pousse à trop chercher : on revoit la formulation."},
+{s:"res",d:5,q:"The web-search subagent times out on 2 of 6 queries. What is the best behavior?",o:["Silently drop the failed queries and continue","Terminate the whole research workflow","Return structured error context to the coordinator (failure type, query attempted, partial results, possible alternatives)","Retry the 2 queries forever until they succeed"],a:[2],e:"On ne cache pas l'échec et on n'arrête pas tout : le coordinateur reçoit un contexte d'erreur structuré et décide de la suite (réessai, alternative, signalement)."},
+{s:"res",d:5,q:"Two credible sources disagree on a market size: $4.2B (2025) and $6.8B (2026). How should the report handle this?",o:["Report the average, $5.5B","Report only the most recent figure","Present both figures with their sources and dates, flag the conflict, and keep it separate from well-established findings","Leave the market size out"],a:[2],e:"Provenance et incertitude : on montre les deux chiffres avec source et date, on signale le conflit, et on sépare les points contestés des points établis."},
+{s:"res",d:5,q:"A research task covers 200 long documents and exceeds the context window. Which TWO strategies help? (Choose TWO.)",o:["Persist key findings in a scratchpad file as the work progresses","Delegate document reading to subagents that return concise summaries","Increase max_tokens","Put all 200 documents into one prompt in random order"],a:[0,1],e:"Grands volumes : un fichier scratchpad pour garder les résultats, et des sous-agents qui lisent et renvoient des résumés. max_tokens limite la sortie, pas le contexte."},
+// ---------- Scenario 4 ----------
+{s:"ext",d:4,q:"Extraction JSON produced from a plain prompt sometimes fails to parse (trailing commas, missing quotes). What is the most reliable fix?",o:["Add \"return valid JSON only\" to the prompt","Use tool use with a JSON schema (input_schema) and force the extraction tool with tool_choice","Fix the JSON with regular expressions","Lower the temperature to 0"],a:[1],e:"tool_use + schéma JSON élimine les erreurs de syntaxe. Forcer l'outil d'extraction garantit que le modèle l'appelle."},
+{s:"ext",d:4,q:"You switched to tool use with a strict JSON schema. What risk remains?",o:["Syntax errors such as missing brackets","Semantic errors, such as a correct-looking but wrong total in the right field","Responses in the wrong language","No risk remains"],a:[1],e:"Un schéma strict garantit la forme, pas le sens : une valeur peut être bien formatée mais fausse. D'où la validation métier."},
+{s:"ext",d:4,q:"Some invoices have no PO number. The schema marks po_number as a required string, and the model invents plausible numbers. What is the best fix?",o:["Remove po_number from the schema","Make po_number nullable and instruct the model to return null when it is absent","Add \"never invent data\" in capital letters","Use a regex to detect fake numbers"],a:[1],e:"Un champ obligatoire pousse à inventer. Un champ nullable (avec la consigne de renvoyer null) permet de dire honnêtement « absent »."},
+{s:"ext",d:4,q:"The category field is an enum: utilities, software, hardware, services. Freight invoices are being forced into \"services\". What is the best schema change?",o:["Add every possible category to the enum","Add \"other\" to the enum plus a category_detail string field","Remove the enum and accept any text","Map freight to hardware"],a:[1],e:"Le pattern « other + détail » évite de forcer une valeur dans la mauvaise catégorie tout en gardant un enum exploitable."},
+{s:"ext",d:4,q:"Validation finds that line items sum to 1,240.00 but total_amount was extracted as 1,420.00. What should the retry request contain?",o:["\"There was an error, please try again.\"","Specific feedback: the line items sum to 1,240.00 but total_amount is 1,420.00; re-check the total on the document","The same request, unchanged","A request to skip the total"],a:[1],e:"Une boucle valider → réessayer marche si le retour est précis : on dit exactement ce qui ne colle pas. Un « try again » générique ne guide pas le modèle."},
+{s:"ext",d:4,q:"Retries keep failing on due_date for 3% of documents. Inspection shows these documents contain no due date at all. What should you do?",o:["Increase the number of retries to 10","Stop retrying; return null and flag the document for human review","Use the invoice date as the due date","Ask the model to estimate a due date"],a:[1],e:"Réessayer ne sert à rien quand l'information est absente du document. On renvoie null et on signale le document."},
+{s:"ext",d:4,q:"Which TWO schema additions help detect extraction errors downstream? (Choose TWO.)",o:["Both stated_total and calculated_total fields","A conflict_detected boolean with a short explanation","A field for the model's favorite color","Removing line_items to simplify the schema"],a:[0,1],e:"Total indiqué vs total calculé, plus un drapeau de conflit : les incohérences deviennent visibles et vérifiables automatiquement."},
+{s:"ext",d:4,q:"Dates like 03/04/2026 are ambiguous (European vs US order) and depend on the vendor's country. What is the most effective prompt technique?",o:["Tell the model to \"be careful with dates\"","Add 2–4 few-shot examples showing how to reason from the vendor's country to the date format, and the expected output","Always assume US format","Remove dates from the extraction"],a:[1],e:"Pour les cas ambigus, 2–4 exemples ciblés qui montrent le raisonnement et le format de sortie sont la technique la plus efficace."},
+{s:"ext",d:4,q:"You must backfill 40,000 archived invoices with no deadline. 312 requests fail. Which approach is best?",o:["Real-time API calls, and rerun all 40,000 if anything fails","The Message Batches API with custom_id set to the invoice ID, then resubmit only the 312 failures","The Message Batches API without IDs, then rerun the whole batch","Process the invoices manually"],a:[1],e:"Batches = 50 % moins cher pour ce qui n'est pas urgent. custom_id permet de relier chaque résultat à sa facture et de ne renvoyer que les échecs."},
+{s:"ext",d:5,q:"Overall extraction accuracy is 97%, but accuracy on the vendor field of handwritten receipts is 71%. What does this show?",o:["97% is good enough; ship it","Accuracy must be validated by document type and by field, not only in aggregate, using stratified sampling","The model cannot read handwriting at all","Handwritten receipts should be deleted"],a:[1],e:"Un bon chiffre global peut cacher un segment faible. On mesure par type de document et par champ, avec un échantillonnage stratifié."},
+{s:"ext",d:5,q:"You want to route uncertain extractions to human reviewers. Which signal is most reliable?",o:["The model's self-reported overall confidence","Field-level confidence scores calibrated against a labeled dataset","Document length","Random sampling only"],a:[1],e:"La confiance auto-déclarée n'est pas fiable. On utilise une confiance par champ, calibrée sur un jeu de données étiqueté."},
+{s:"ext",d:1,q:"Every document goes through the same fixed steps: classify the document type → extract → validate → write. Which architecture fits?",o:["A fully autonomous agent that decides its own steps","A deterministic workflow (prompt chain) with fixed steps","A multi-agent system with a coordinator","A single prompt that does everything"],a:[1],e:"Étapes connues d'avance : workflow. Un agent ajouterait de la complexité et des risques sans gain."},
+{s:"ext",d:1,q:"No record may ever be written to the accounting system unless validation has passed. Where should this rule be enforced?",o:["In the system prompt","As a programmatic gate in code between validation and the write step","In a few-shot example","By asking the model to self-check"],a:[1],e:"Une règle qui doit être garantie se met dans le code (un contrôle obligatoire). Le prompt ne garantit rien."},
+{s:"ext",d:2,q:"The extraction step has access to a write_ledger tool \"in case it is needed\". What is the main problem?",o:["Nothing, as long as the prompt forbids using it","It violates least privilege: only the final write step should have write_ledger, and extraction should be read-only","write_ledger should be renamed","Extraction needs more write tools"],a:[1],e:"Moindre privilège : l'extraction ne doit pas pouvoir écrire dans la comptabilité. Seule l'étape finale, après validation, reçoit cet outil."},
+{s:"ext",d:2,q:"You have three extraction tools (invoice, contract, receipt) with different schemas. The model must always call one of them, chosen according to the document. Which tool_choice should you use?",o:["\"auto\"","\"any\"","Force the invoice tool","\"none\""],a:[1],e:"\"any\" oblige le modèle à appeler un outil, tout en le laissant choisir lequel. \"auto\" permet de ne rien appeler ; forcer un outil précis empêcherait de choisir."}
+];
+
+let seed=20261202;const rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
+for(const q of BANK){const p=q.o.map((_,j)=>j);for(let j=p.length-1;j>0;j--){const k=Math.floor(rnd()*(j+1));[p[j],p[k]]=[p[k],p[j]]}const o=q.o;q.o=p.map(j=>o[j]);q.a=q.a.map(x=>p.indexOf(x)).sort()}
+const K="ccarf_mock_v1";
+let Q=BANK;
+let st={ans:{},flag:{},cur:0,end:0,done:false,qs:null};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
+let timer=null;
+
+$("domSpec").innerHTML=Object.keys(DOM).map(d=>{const n=Q.filter(q=>q.d==d).length;return `<div class="dom"><span>${DOM[d]}</span><div class="bar"><i style="width:${W[d]*3}%"></i></div><span class="n">${W[d]} %</span></div>`}).join('');
+
+let LAST=null;try{const s=JSON.parse(localStorage.getItem(K)||"null");if(s&&!s.done&&s.end>Date.now()){st=s;if(s.qs)Q=s.qs;$("bResume").classList.remove("hide")}else if(s&&s.done){LAST=s;$("bLast").classList.remove("hide")}}catch(e){}
+
+function show(id){for(const x of["start","exam","result"])$(x).classList.toggle("hide",x!==id);window.scrollTo(0,0)}
+const MAXI=3;let blurT=null,lastInc=0;
+let PROC=false;try{PROC=localStorage.getItem("ccarf_proc")==="1"}catch(e){}
+$("procOn").checked=PROC;$("procOn").addEventListener("change",e=>{PROC=e.target.checked;try{localStorage.setItem("ccarf_proc",PROC?"1":"0")}catch(e){}});
+function goFull(){if(!st.proc)return;const el=document.documentElement;if(document.fullscreenElement||!el.requestFullscreen)return;try{el.requestFullscreen().catch(()=>{})}catch(e){}}
+function incident(why){
+  if(!st.proc)return;
+  if($("exam").classList.contains("hide")||st.done)return;
+  const now=Date.now();if(now-lastInc<1500)return;lastInc=now;
+  st.inc=st.inc||[];const left=Math.max(0,st.end-now);const m=Math.floor(((st.mins||120)*60000-left)/60000);
+  st.inc.push({why,at:m});save();
+  const n=st.inc.length;$("procTxt").textContent=`Surveillé · ${n} / ${MAXI}`;$("proc").classList.add("bad");
+  if(n>=MAXI){st.void=true;save();finish();return}
+  const w=$("warn");w.textContent=`Avertissement ${n} / ${MAXI} : ${why}. Au ${MAXI}ᵉ incident, l'examen est annulé.`;w.classList.remove("hide");
+  clearTimeout(w._t);w._t=setTimeout(()=>w.classList.add("hide"),6000);
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)incident("tu as quitté l'onglet de l'examen")});
+document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&st.full)incident("tu es sorti du plein écran");st.full=!!document.fullscreenElement});
+window.addEventListener("blur",()=>{clearTimeout(blurT);blurT=setTimeout(()=>{if(!document.hasFocus())incident("la fenêtre de l'examen n'était plus active")},2500)});
+window.addEventListener("focus",()=>clearTimeout(blurT));
+for(const ev of["copy","cut","paste","contextmenu"])document.addEventListener(ev,e=>{if(!$("exam").classList.contains("hide")&&!st.done){e.preventDefault();incident(ev==="contextmenu"?"clic droit interdit":"copier-coller interdit")}});
+document.addEventListener("click",e=>{if(!$("exam").classList.contains("hide")&&!st.done&&!document.fullscreenElement&&e.target.closest("#exam"))goFull()});
+function begin(){goFull();$("proc").classList.toggle("hide",!st.proc);const n=(st.inc||[]).length;$("procTxt").textContent=`Surveillé · ${n} / ${MAXI}`;$("proc").classList.toggle("bad",n>0);show("exam");renderMap();renderQ();tick();clearInterval(timer);timer=setInterval(tick,1000)}
+function fresh(qs,mins){mins=mins||120;Q=qs;st={ans:{},flag:{},cur:0,mins,end:Date.now()+mins*60*1000,done:false,qs:qs===BANK?null:qs,inc:[],void:false,full:false,proc:PROC};save();begin()}
+$("bStart").onclick=()=>fresh(BANK);
+$("bLast").onclick=()=>{if(!LAST)return;st=LAST;Q=LAST.qs||BANK;finish()};
+$("bResume").onclick=begin;
+const FACTS=`Agentic loop: continue while stop_reason is "tool_use", stop at "end_turn"; tool results go back as tool_result blocks (tool_use_id) in a user message; parsing text for completion and arbitrary iteration caps as the main stop mechanism are anti-patterns (a cap is only a safety net).
+Coordinator-subagent (hub and spoke): subagents have isolated context and do not inherit the coordinator's history; the coordinator needs the Task tool in allowedTools; pass complete findings explicitly; preserve attribution (claim -> source, date); spawn parallel subagents with several Task calls in one response; AgentDefinition; fork_session for divergent branches; named session resumption; start a fresh session with a summary when old tool results are stale.
+Enforcement: when compliance must be guaranteed (money, security) use programmatic gates / hooks, not prompt instructions; PreToolUse hooks block policy-violating calls; PostToolUse hooks normalize tool output. Escalation uses a structured handoff (customer ID, summary, actions taken, reason).
+Decomposition: prompt chaining for predictable fixed steps; adaptive decomposition for open-ended investigations; avoid too-narrow decomposition (coverage gaps) and over-decomposition (coordination overhead).
+Tools: detailed descriptions that differentiate similar tools (input formats, examples, when to use / not use); rename or split overlapping tools; system prompt wording can distort tool selection; structured errors with isError, category (transient, validation, business, permission), retryable flag, customer-friendly message; distinguish access failures from valid empty results; give each agent the 4-5 tools its role needs (least privilege), plus scoped cross-role tools for frequent needs; tool_choice "auto" (may answer without tool), "any" (must call some tool), {"type":"tool","name":...} (must call that tool).
+MCP: project scope .mcp.json (shared via repo, ${"{"}ENV_VAR} expansion for secrets), user scope ~/.claude.json; expose content catalogs as MCP resources; prefer existing community servers for standard integrations. Built-in tools: Grep (search content), Glob (find files by pattern), Read, Write, Edit (needs unique match; fall back to Read + Write), Bash.
+Claude Code: CLAUDE.md hierarchy (user ~/.claude/CLAUDE.md not shared; project CLAUDE.md committed; subdirectory CLAUDE.md); @path imports and .claude/rules/ for modularity; path-specific rules with glob patterns in frontmatter; /memory shows loaded memory files; project commands .claude/commands/, personal ~/.claude/commands/; skills (SKILL.md frontmatter: description, allowed-tools, context: fork, argument-hint) are loaded on demand, better than CLAUDE.md for occasional workflows; plan mode for architectural, multi-file or multi-approach work, direct execution for small clear changes; Explore subagent contains verbose discovery; /compact when context fills; iterate with concrete input/output examples, test-driven iteration, the interview pattern, and grouping interacting issues in one message.
+CI/CD: -p (--print) for non-interactive runs; --output-format json and --json-schema for structured output; CLAUDE.md gives CI context; an independent Claude instance (without the generator's context) reviews generated code; split large reviews into per-file passes plus a cross-file integration pass.
+Prompting: replace vague instructions ("be conservative") with explicit categorical criteria and severity levels with examples; temporarily disable high-false-positive categories to rebuild trust; 2-4 targeted few-shot examples for ambiguous cases showing reasoning and format.
+Structured output: tool_use with JSON schema removes syntax errors but not semantic errors; nullable/optional fields so the model does not invent missing values; enum with "other" + detail field; validation-retry loops with specific error feedback; retries cannot recover information absent from the source; fields like calculated_total vs stated_total and conflict flags.
+Message Batches API: 50% cheaper, up to 24 hours, no latency SLA: only for latency-tolerant work (never blocking pre-merge checks); custom_id to correlate; resubmit only failed items.
+Context & reliability: summarization loses numbers/dates -> persistent case-facts block; trim verbose tool output; "lost in the middle" -> order inputs deliberately; scratchpad files, subagents and phase summaries for large explorations; manifests for crash recovery. Escalate on explicit customer request, policy gaps, or no progress - not on sentiment or self-reported confidence; ask for more identifiers when several records match. Error propagation: return structured error context to the coordinator (failure type, query, partial results, alternatives); handle transient errors locally; never silently suppress failures or terminate the whole workflow. Human review: field-level confidence calibrated on labeled data; stratified sampling; measure accuracy per document type and field, not only in aggregate. Provenance: claim-source mappings with dates; present conflicting sources side by side with a conflict flag; separate contested from established findings.
+Out of scope (never ask): fine-tuning, API auth/billing, hosting MCP servers, model internals, embeddings/vector DBs, computer use, vision, streaming implementation, rate limits or pricing math, OAuth, prompt caching internals, tokenization.`;
+let samplerP=null;try{samplerP=window.claude?claude.use("sample"):null}catch(e){samplerP=null}
+function shuffle(q){const p=q.o.map((_,j)=>j);for(let j=p.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[p[j],p[k]]=[p[k],p[j]]}const o=q.o;q.o=p.map(j=>o[j]);q.a=q.a.map(x=>p.indexOf(x)).sort();return q}
+function prompt(k,al,n,multi,hard){const need=Object.keys(al).map(d=>`${al[d]} questions for domain ${d} (${DOM[d]})`).join(", ");
+const easy=`- Questions in English, exam style: a concrete situation in the scenario (numbers, tool names, symptoms), then ask for the BEST fix, root cause or design choice.
+- Distractors must be plausible tradeoffs a practitioner might pick (prompt-only fixes, over-engineering, wrong scope, wrong tool_choice, sentiment-based escalation...). Keep all options similar in length; the correct one must not be the longest. Avoid "all of the above".
+- "e" = explanation in FRENCH, 1-2 short sentences: why the answer is right and the trap in the wrong options.`;
+const tough=`DIFFICULTY: HARD, matching the official CCAR-F sample questions.
+- Stem: 70-120 words in English. A realistic production situation with concrete numbers, metrics or log observations, at least one constraint (latency target, budget, compliance, team workflow) and, when useful, what was already tried and why it did not work. End with a precise ask such as "What is the most effective first change?", "What is the most likely root cause?" or "Which approach BEST meets these requirements?".
+- All 4 options must be practices a competent engineer could genuinely choose. No absurd or joke options. Do not use absolute words (always, never, all, every, eliminate, guarantee) in wrong options, so no option can be ruled out by wording alone.
+- Each wrong option must fail for ONE specific reason that a careful reader can find in the stem: (a) it treats a symptom, not the root cause; (b) the right technique but heavier or earlier than needed; (c) the right idea at the wrong layer (prompt vs code/hook vs tool description vs schema vs architecture); (d) it solves a different problem than the one described; (e) it breaks a constraint stated in the stem.
+- At least two options must look correct at first glance; the deciding detail must be in the stem, not in the option wording. Do not let a stem keyword map trivially to the answer.
+- Options: similar length (within about 20%), same grammatical form, each starting with a verb. The correct option must not be the longest.
+- "e" = explanation in FRENCH, 2-4 sentences: why the answer is right, which detail of the stem decides it, and why the most tempting wrong option fails.
+
+STYLE EXAMPLE (do not reuse its topic):
+{"d":5,"q":"Your support agent resolves 61% of tickets on first contact against an 80% target. A review of 200 escalated transcripts shows that 70% were routine address changes and order-status questions that update_account and lookup_order could have handled. The system prompt currently says 'Escalate when you are not sure you can help.' Satisfaction scores on escalated tickets are high, and the team wants a change it can ship this week. What is the most effective first change?","o":["Add explicit escalation criteria to the system prompt with few-shot examples of tickets to resolve versus escalate","Train a separate classifier on the escalated transcripts to decide escalation before the agent runs","Have the agent report a confidence score and escalate only when it falls below a tuned threshold","Add a PreToolUse hook that blocks escalate_to_human until lookup_order has been called at least once"],"a":[0],"e":"..."}`;
+return `You write practice questions for the Claude Certified Architect – Foundations exam (CCAR-F). Write ${n} NEW, original, scenario-based questions for this scenario.
+
+SCENARIO: ${SC[k][0]}. ${SC[k][1]}
+
+Required mix: ${need}.
+Rules:
+- Exactly 4 options. ${multi?`Exactly ${multi} question(s) are "multiple response": end the stem with "(Choose TWO.)" and give exactly 2 correct options; all others have exactly one correct option.`:"Every question has exactly one correct option."}
+${hard?tough:easy}
+- Every correct answer must follow the reference facts below. Do not invent CLI flags, settings or APIs not listed.
+- Vary the situations; do not repeat the same idea twice.
+
+REFERENCE FACTS:
+${FACTS}
+
+Return ONLY JSON: {"questions":[{"d":<domain number>,"q":"<stem>","o":["A","B","C","D"],"a":[<0-based index of correct option(s)>],"e":"<French explanation>"}]}`}
+function split(al){const a={},b={};let t=0;for(const d of Object.keys(al)){const x=Math.ceil(al[d]/2),y=al[d]-x;if(t++%2){a[d]=y;b[d]=x}else{a[d]=x;b[d]=y}}for(const o of[a,b])for(const d of Object.keys(o))if(!o[d])delete o[d];return[a,b]}
+const sum=o=>Object.values(o).reduce((s,x)=>s+x,0);
+function norm(v,k){const arr=Array.isArray(v)?v:(v&&Array.isArray(v.questions)?v.questions:[]);const out=[];
+for(const x of arr){if(!x||typeof x.q!=="string"||!Array.isArray(x.o)||x.o.length!==4||!x.o.every(s=>typeof s==="string")||!Array.isArray(x.a))continue;
+const a=[...new Set(x.a.map(Number))].filter(n=>Number.isInteger(n)&&n>=0&&n<4);if(a.length<1||a.length>2)continue;const d=Number(x.d);if(!DOM[d])continue;
+let q=x.q;if(a.length===2&&!/choose two/i.test(q))q+=" (Choose TWO.)";if(a.length===1)q=q.replace(/\s*\(Choose TWO\.?\)/i,"");
+out.push(shuffle({s:k,d,q,o:x.o.slice(),a,e:typeof x.e==="string"?x.e:""}))}return out}
+async function generate(hard,focus){
+  const btns=document.querySelectorAll(".bGen");btns.forEach(b=>b.disabled=true);
+  const say=t=>document.querySelectorAll(".genMsg").forEach(m=>m.textContent=t);
+  const sample=samplerP?await samplerP:null;
+  if(!sample){say("La génération n'est pas disponible dans cette vue. Ouvre la page sur claude.ai.");btns.forEach(b=>b.disabled=false);return}
+  let jobs=[],N=60,MIN=40;
+  if(focus){N=16;MIN=10;hard=true;
+    if(focus.startsWith("d")){const d=focus.slice(1);const ks=Object.keys(ALLOC).filter(k=>ALLOC[k][d]).sort(()=>Math.random()-.5);const k1=ks[0],k2=ks[1]||ks[0];jobs=[[k1,{[d]:8},1],[k2,{[d]:8},1]]}
+    else{const k=focus.slice(1);const tot=sum(ALLOC[k]);const sc={};for(const d of Object.keys(ALLOC[k]))sc[d]=Math.max(1,Math.round(ALLOC[k][d]*16/tot));const[a,b]=split(sc);jobs=[[k,a,1],[k,b,1]]}}
+  else{const keys=Object.keys(ALLOC).sort(()=>Math.random()-.5).slice(0,4);for(const k of keys){if(hard){const[a,b]=split(ALLOC[k]);jobs.push([k,a,1],[k,b,1])}else jobs.push([k,ALLOC[k],2])}}
+  let done=0;const lab=focus?"questions ciblées (niveau officiel)":hard?"questions difficiles (niveau officiel)":"nouvelles questions";
+  say(`Claude écrit ${N} ${lab}… 0 / ${jobs.length} lots${focus?" (1 à 2 minutes)":hard?" (3 à 6 minutes)":" (2 à 4 minutes)"}.`);
+  const wait=async(sec,msg)=>{for(let t=sec;t>0;t--){say(`${msg} Nouvel essai dans ${t} s…`);await new Promise(r=>setTimeout(r,1000))}};
+  try{
+    const parts=[];
+    for(const [k,al,m] of jobs){
+      let r=null;
+      for(let tryN=0;tryN<4&&r===null;tryN++){
+        try{r=norm(await sample.json(prompt(k,al,sum(al),m,hard),{modelTier:hard?"complex":"default",cache:false}),k)}
+        catch(e){
+          if(e&&e.code==="not_granted")throw e;
+          if(e&&e.code==="rate_limited"){await wait(45*(tryN+1),`Limite atteinte (${done} / ${jobs.length} lots faits).`);continue}
+          r=[];
+        }
+      }
+      if(r===null)throw{code:"rate_limited"};
+      parts.push(r);done++;say(`Claude écrit ${N} ${lab}… ${done} / ${jobs.length} lots.`);
+    }
+    const qs=parts.flat();
+    if(qs.length<MIN)throw{code:"short",message:"trop peu de questions valides"};
+    say("");btns.forEach(b=>b.disabled=false);fresh(qs,focus?Math.round(qs.length*2):120);
+  }catch(err){
+    const c=err&&err.code;
+    say(c==="not_granted"?"Autorisation refusée : la génération a besoin de ton accord pour demander à Claude.":c==="rate_limited"?"Limite d'utilisation atteinte. Attends un peu (parfois plusieurs heures sur le plan gratuit), puis réessaie.":"La génération a échoué. Réessaie.");
+    btns.forEach(b=>b.disabled=false);
+  }
+}
+document.querySelectorAll(".bGen").forEach(b=>b.onclick=()=>generate(b.dataset.hard==="1",b.dataset.focus?$("focusSel").value:null));
+
+
+function tick(){const left=Math.max(0,st.end-Date.now());const m=Math.floor(left/60000),s=Math.floor(left%60000/1000);const c=$("clock");c.textContent=`${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;c.classList.toggle("low",left<10*60000);if(left<=0)finish()}
+
+function isMulti(q){return q.a.length>1}
+function renderQ(){
+  const i=st.cur,q=Q[i],sc=SC[q.s];
+  $("scTitle").textContent="Scenario · "+sc[0];$("scText").textContent=sc[1];
+  $("qMeta").textContent=`Question ${i+1} / ${Q.length}`+(isMulti(q)?" · plusieurs réponses":"");
+  $("qText").textContent=q.q;
+  const sel=st.ans[i]||[],type=isMulti(q)?"checkbox":"radio";
+  $("opts").innerHTML=q.o.map((o,j)=>`<label class="opt${sel.includes(j)?" sel":""}"><input type="${type}" name="o" value="${j}"${sel.includes(j)?" checked":""}><span class="k">${"ABCD"[j]}</span><span>${esc(o)}</span></label>`).join('');
+  $("bPrev").disabled=i===0;
+  $("bNext").textContent=i===Q.length-1?"Terminer":"Next →";
+  $("bFlag").classList.toggle("on",!!st.flag[i]);$("bFlag").textContent=st.flag[i]?"Marquée":"Marquer";
+  const n=Object.keys(st.ans).filter(k=>st.ans[k].length).length;
+  $("progFill").style.width=(n/Q.length*100)+"%";$("progPtr").style.left=`calc(${(i+.5)/Q.length*100}% - 2px)`;
+  $("progTxt").textContent=`${n} / ${Q.length} répondues`;
+  renderMap();
+}
+$("opts").addEventListener("change",e=>{
+  const q=Q[st.cur];const v=+e.target.value;
+  if(isMulti(q)){const s=new Set(st.ans[st.cur]||[]);e.target.checked?s.add(v):s.delete(v);st.ans[st.cur]=[...s].sort()}
+  else st.ans[st.cur]=[v];
+  save();renderQ();
+});
+function renderMap(){$("map").innerHTML=Q.map((_,i)=>`<button data-i="${i}" class="${(st.ans[i]||[]).length?"ans":""} ${i===st.cur?"cur":""} ${st.flag[i]?"fl":""}" aria-label="Question ${i+1}">${i+1}</button>`).join('')}
+$("map").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.cur=+b.dataset.i;save();renderQ()});
+$("bPrev").onclick=()=>{if(st.cur>0){st.cur--;save();renderQ()}};
+$("bNext").onclick=()=>{if(st.cur<Q.length-1){st.cur++;save();renderQ()}else ask()};
+$("bFlag").onclick=()=>{st.flag[st.cur]=!st.flag[st.cur];save();renderQ()};
+$("bSubmit").onclick=ask;
+function ask(){const un=Q.length-Object.keys(st.ans).filter(k=>st.ans[k].length).length;const fl=Object.values(st.flag).filter(Boolean).length;$("modalTxt").textContent=`${un} question(s) sans réponse, ${fl} marquée(s). Tu ne pourras plus modifier tes réponses.`;$("modal").classList.remove("hide");$("mYes").focus()}
+$("mNo").onclick=()=>$("modal").classList.add("hide");
+$("mYes").onclick=()=>{$("modal").classList.add("hide");finish()};
+document.addEventListener("keydown",e=>{if($("exam").classList.contains("hide")||!$("modal").classList.contains("hide"))return;if(e.key==="ArrowRight")$("bNext").click();if(e.key==="ArrowLeft")$("bPrev").click()});
+
+const right=i=>{const a=st.ans[i]||[];const q=Q[i];return a.length===q.a.length&&q.a.every(x=>a.includes(x))};
+function finish(){
+  clearInterval(timer);st.done=true;save();if(document.fullscreenElement&&document.exitFullscreen){try{document.exitFullscreen().catch(()=>{})}catch(e){}}$("warn").classList.add("hide");show("result");
+  const ok=Q.filter((_,i)=>right(i)).length,pct=ok/Q.length,score=Math.round(100+900*pct),pass=score>=720;
+  const v=$("verdict");
+  if(st.void){v.textContent="Examen annulé";v.className="verdict x"}else{v.textContent=pass?"Réussi":"Pas encore";v.className="verdict "+(pass?"p":"f")}
+  const inc=st.inc||[];$("incBox").classList.toggle("hide",!inc.length);
+  $("incSum").textContent=st.void?`${inc.length} incidents : le surveillant aurait arrêté l'examen. Ton score est affiché pour l'entraînement, mais il ne compterait pas.`:`${inc.length} incident(s) pendant l'examen. Le jour J, chaque incident peut entraîner un avertissement du surveillant.`;
+  $("incLog").innerHTML=inc.map(x=>`<li>${esc(x.why)} <span class="mute small">(minute ${x.at})</span></li>`).join('');
+  $("scoreLine").textContent=`${ok} / ${Q.length} bonnes réponses (${Math.round(pct*100)} %) · score estimé ${score} / 1000`;
+  const x=s=>((s-100)/900*100)+"%";
+  $("scale").innerHTML=`<div class="rail"></div>`+[100,400,700,1000].map(t=>`<span class="tick" style="left:${x(t)}"></span><span class="tl" style="left:${x(t)}">${t}</span>`).join('')+`<span class="pass" style="left:${x(720)}"></span><span class="pl" style="left:${x(720)}">720</span><span class="ptr" style="left:${x(100)}"></span>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const p=document.querySelector(".scale .ptr");if(p)p.style.left=x(score)}));
+  $("domRes").innerHTML=Object.keys(DOM).map(d=>{const idx=Q.map((q,i)=>q.d==d?i:-1).filter(i=>i>=0);const c=idx.filter(right).length;const p=Math.round(c/idx.length*100);return `<div class="dom"><span>${DOM[d]} <span class="mute small">(${c}/${idx.length})</span></span><div class="bar"><i style="width:${p}%;background:${p>=72?"var(--ok)":"var(--bad)"}"></i></div><span class="n">${p} %</span></div>`}).join('');
+  renderRev("all");
+}
+function renderRev(f){
+  document.querySelectorAll(".filters button").forEach(b=>b.classList.toggle("on",b.dataset.f===f));
+  const items=Q.map((q,i)=>({q,i})).filter(({i})=>f==="all"||(f==="wrong"&&!right(i))||(f==="flag"&&st.flag[i]));
+  $("rev").innerHTML=items.length?items.map(({q,i})=>{const a=st.ans[i]||[];const r=right(i);return `<div class="ri"><div class="tag ${r?"ok":"no"}">Q${i+1} · ${r?"Correct":(a.length?"Faux":"Sans réponse")} · ${DOM[q.d]}</div><p style="margin:6px 0">${esc(q.q)}</p><ol type="A">${q.o.map((o,j)=>`<li class="${q.a.includes(j)?"c":(a.includes(j)?"w":"")}">${esc(o)}${a.includes(j)?" <span class='small'>(ton choix)</span>":""}</li>`).join('')}</ol><div class="ex">${esc(q.e)}</div></div>`}).join(''):`<p class="mute" style="padding:18px 0">Aucune question dans ce filtre.</p>`;
+}
+
+function errText(){const L="ABCD";const rows=[];Q.forEach((q,i)=>{if(right(i))return;const a=st.ans[i]||[];rows.push(`Q${i+1} [${DOM[q.d]}] [Scenario: ${SC[q.s]?SC[q.s][0]:q.s}]\n${q.q}\n${q.o.map((o,j)=>`${L[j]}. ${o}`).join("\n")}\nMy answer: ${a.length?a.map(x=>L[x]).join("+"):"none"} | Correct: ${q.a.map(x=>L[x]).join("+")}`)});
+const ok=Q.filter((_,i)=>right(i)).length;return `CCAR-F mock — ${ok}/${Q.length} correct. My ${rows.length} mistakes:\n\n`+rows.join("\n\n");}
+$("bCopy").onclick=async()=>{const t=errText();const box=$("copyBox");try{await navigator.clipboard.writeText(t);$("copyMsg").textContent="Copié ! Colle-le dans ta conversation avec Claude.";box.classList.add("hide")}catch(e){box.value=t;box.classList.remove("hide");box.focus();box.select();$("copyMsg").textContent="Copie automatique impossible : sélectionne tout le texte ci-dessous, copie-le, puis colle-le à Claude."}};
+document.querySelector(".filters").addEventListener("click",e=>{const b=e.target.closest("button");if(b)renderRev(b.dataset.f)});
+$("bRestart").onclick=()=>{try{localStorage.removeItem(K)}catch(e){}$("bResume").classList.add("hide");show("start")};
+}
+</script>
+<script>if(!window.claude){document.querySelectorAll(".bGen").forEach(b=>b.style.display="none");var f=document.getElementById("focusSel");if(f&&f.closest(".card"))f.closest(".card").style.display="none";var g=document.querySelector(".genMsg");if(g)g.style.display="none";}</script><a href="../" style="position:fixed;bottom:12px;left:12px;font:13px system-ui;color:#666;text-decoration:none;background:#fff;border:1px solid #ddd;border-radius:6px;padding:4px 8px;z-index:5">← All exams</a>
+</body>
+</html>
